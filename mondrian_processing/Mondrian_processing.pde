@@ -73,7 +73,7 @@
 //  - how? simply delete or never render the black lines around them? I think they may be fills, not lines. also at: https://www.wikiart.org/en/piet-mondrian/composition-no-10-1942
 
 
-String scriptVersion = "2.31.15";
+String scriptVersion = "2.33.14";
 String scriptName = "Mondrian_Processing";
 String paletteSource = "custom_mondrian";
 String lastAPIPaletteName = "";
