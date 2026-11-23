@@ -21,8 +21,8 @@ wanted fixes and new features:
 	2. Inconsistent state: fullPalette, activePalette, and rec_col could temporarily represent different palettes.
 	3. ControlP5 thread safety: Updating colorCountField from a background thread isn't guaranteed to be safe.
 	4. Rendering: If the background thread also modifies drawing-related state while draw() is executing, you could get inconsistent frames or occasional exceptions.
-	My recommendation
-	Keep the asynchronous API retrieval, but separate retrieval from application.
+	
+	My recommendation: keep the asynchronous API retrieval, but separate retrieval from application.
 
 	The background thread should:
 	- Retrieve the JSON.
@@ -38,6 +38,6 @@ wanted fixes and new features:
 
 	It also ensures that palette changes and drawing operations happen on the same thread.
 
-	I wouldn't leave the current cross-thread UI and drawing modifications in place just because they've worked so far. They're a potential intermittent defect, which is particularly unpleasant in a generative-art application where you might run thousands of generations.
+	I wouldn't leave the current cross-thread UI and drawing modifications in place just because they've worked so far. They're a potential intermittent defect, which is particularly unpleasant in a generative-art application where you might run thousands of generations. [Edit, by me: OR CRASHING IN A MUSEUM DISPLAY. This will mitigate risk of that.)
 
 	The fix doesn't require changing the API request mechanism or making it synchronous.
