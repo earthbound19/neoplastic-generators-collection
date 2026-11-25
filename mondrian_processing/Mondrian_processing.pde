@@ -50,6 +50,7 @@
 // - dynamic line weight scaling based on canvas width (proportional to a reference canvas size)
 // - random line weight per sketch run between scaled minimum and maximum
 // - option to randomize line construction grammar
+// - ability to toggle grid lines off or on, showing perfect tile border alignment with lines off
 // - RAPID GEN mode: infinite, rapid generation of variants (frame-based state machine, no background threading)
 //   - auto-save of variants to PNG and / or SVG controlle by global booleans that can be hacked (exportPNG, exportSVG)
 // - RAPID GEN sub-modes: control random lines, patches, colours, API retrieval from a collection, and grid grammar per variant
@@ -73,7 +74,7 @@
 //  - how? simply delete or never render the black lines around them? I think they may be fills, not lines. also at: https://www.wikiart.org/en/piet-mondrian/composition-no-10-1942
 
 
-String scriptVersion = "2.33.14";
+String scriptVersion = "2.34.35";
 String scriptName = "Mondrian_Processing";
 String paletteSource = "custom_mondrian";
 String lastAPIPaletteName = "";
@@ -140,11 +141,12 @@ int canvasHeight;
 int gridSizeX;           // Number of horizontal divisions
 int gridSizeY;           // Number of vertical divisions
 
-String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAADDBCCCCCDADBBDBDBCDDABBABBAABCDABCABDBDADBABC";
-// Maximum total number of letters in a randomly generated grammar.
-// This is configurable at runtime through the GRAMMAR MAX UI field.
-int maxGrammarLength = 54;
-final int MAX_GRAMMAR_LENGTH_LIMIT = 99;
+// previous 99-character option:
+// String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAADDBCCCCCDADBBDBDBCDDABBABBAABCDABCABDBDADBABC";
+String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAA";
+// The maximum possible total number of letters in a randomly generated grammar is
+// established in GRAMMAR_LENGTH_HARD_LIMIT in the class in GrammarGenerator.pde.
+// The grammar length is configurable at runtime through the GRAMMAR MAX UI field.
 float percentToPatch = 0.67;
 
 // RAPID GEN mode - frame-based state machine (no background thread)
@@ -174,7 +176,7 @@ int statusMessageTimer = 0;
 
 int placedLinesCount = 0;
 
-boolean renderLines = false;  // Set to false to hide lines
+boolean renderLines = true;  // Set to false to hide lines. Can be toggled via UI button
 
 // We can do this because of the tab or import of the code file GrammarGenerator.pde, in the same directory:
 GrammarGenerator grammarGenerator;
@@ -243,7 +245,7 @@ void setup() {
   surface.setTitle(scriptName + " v" + scriptVersion);
 
   // Initialize a random grammar generator. It generates one grammar on demand.
-  grammarGenerator = new GrammarGenerator(maxGrammarLength);
+  grammarGenerator = new GrammarGenerator(GrammarGenerator.GRAMMAR_LENGTH_HARD_LIMIT);
   println("Grammar generator ready: maximum total grammar length " +
           grammarGenerator.getMaxTotalLength() + ", possible grammars " +
           grammarGenerator.getTotalCount());
@@ -359,43 +361,56 @@ void grammarMaxField(String value) {
     requestedMax = Integer.parseInt(enteredValue);
   } catch (NumberFormatException e) {
     String errMsg = "ERROR: GRAMMAR MAX must be an integer from 1 to " +
-                    MAX_GRAMMAR_LENGTH_LIMIT + ". Keeping " + maxGrammarLength + ".";
+                    GrammarGenerator.GRAMMAR_LENGTH_HARD_LIMIT + ". Keeping " +
+                    grammarGenerator.getMaxTotalLength() + ".";
     println(errMsg);
     errorLabel.setText(errMsg);
     errorLabel.setVisible(true);
     errorLabelHideTime = millis() + 5000;
-    grammarMaxField.setText(str(maxGrammarLength));
+    grammarMaxField.setText(str(grammarGenerator.getMaxTotalLength()));
     return;
   }
 
   if (requestedMax < 1) {
     String errMsg = "ERROR: GRAMMAR MAX must be at least 1. Keeping " +
-                    maxGrammarLength + ".";
+                    grammarGenerator.getMaxTotalLength() + ".";
     println(errMsg);
     errorLabel.setText(errMsg);
     errorLabel.setVisible(true);
     errorLabelHideTime = millis() + 5000;
-    grammarMaxField.setText(str(maxGrammarLength));
+    grammarMaxField.setText(str(grammarGenerator.getMaxTotalLength()));
     return;
   }
 
-  if (requestedMax > MAX_GRAMMAR_LENGTH_LIMIT) {
+  if (requestedMax > GrammarGenerator.GRAMMAR_LENGTH_HARD_LIMIT) {
     String errMsg = "WARNING: GRAMMAR MAX is limited to " +
-                    MAX_GRAMMAR_LENGTH_LIMIT + " to keep random selection precise and practical.";
+                    GrammarGenerator.GRAMMAR_LENGTH_HARD_LIMIT + " to keep random selection precise and practical.";
     println(errMsg);
     errorLabel.setText(errMsg);
     errorLabel.setVisible(true);
     errorLabelHideTime = millis() + 5000;
-    requestedMax = MAX_GRAMMAR_LENGTH_LIMIT;
+    requestedMax = GrammarGenerator.GRAMMAR_LENGTH_HARD_LIMIT;
   }
 
-  maxGrammarLength = requestedMax;
-  grammarGenerator.setMaxTotalLength(maxGrammarLength);
-  grammarMaxField.setText(str(maxGrammarLength));
+  grammarGenerator.setMaxTotalLength(requestedMax);
+  grammarMaxField.setText(str(grammarGenerator.getMaxTotalLength()));
 
-  println("GRAMMAR MAX updated to " + maxGrammarLength +
+  println("GRAMMAR MAX updated to " + grammarGenerator.getMaxTotalLength() +
           " (possible grammars: " + grammarGenerator.getTotalCount() + ")");
   resetStatusMessage();
+
+  // Apply the new constraint immediately: generate a fresh grammar within
+  // the new max and regenerate lines that match it. This gives ENTER in
+  // GRAMMAR MAX the same net effect as SHUFFLE GRAMMAR followed by
+  // SHUFFLE LINES (crv+patch does both), while respecting rapid-gen mode.
+  if (!rapidGenMode) {
+    grammar = grammarGenerator.getRandomGrammar();
+    grammarField.setText(grammar);
+    println("GRAMMAR MAX applied; regenerating grammar and lines.");
+    crv();
+    patch();
+    colour();
+  }
 }
 
 void percentField(String value) {
@@ -521,10 +536,9 @@ void resetAll() {
   if (rapidGenMode) stopRapidGenMode();
   grammar = "AABBCCDDDDDD";
   grammarField.setText(grammar);
-  maxGrammarLength = 11;
-  grammarGenerator.setMaxTotalLength(maxGrammarLength);
-  grammarMaxField.setText(str(maxGrammarLength));
-  println("GRAMMAR MAX reset to " + maxGrammarLength);
+  grammarGenerator.setMaxTotalLength(11);
+  grammarMaxField.setText(str(grammarGenerator.getMaxTotalLength()));
+  println("GRAMMAR MAX reset to " + grammarGenerator.getMaxTotalLength());
   percentToPatch = 0.33;
   percentField.setText("33");
 
@@ -571,6 +585,14 @@ void shuffleLines() {
   } else {
     println("Can't shuffle while RAPID GEN active");
   }
+}
+
+void toggleLines() {
+  resetStatusMessage();
+  renderLines = !renderLines;
+  println("Lines: " + (renderLines ? "ON" : "OFF"));
+  cp5.get(Button.class, "toggleLines")
+     .setLabel(renderLines ? "LINES: ON" : "LINES: OFF");
 }
 
 void shufflePatch() {

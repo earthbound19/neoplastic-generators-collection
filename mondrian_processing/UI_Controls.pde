@@ -50,7 +50,6 @@ void setupUI() {
   int rowHeight = 25;
   int labelX = 10;
   int fieldY = uiY + 10;
-  int maxGrammarLength = 99;
   
   grammarField = cp5.addTextfield("grammarField")
      .setPosition(labelX, fieldY)
@@ -71,7 +70,7 @@ void setupUI() {
   grammarMaxField = cp5.addTextfield("grammarMaxField")
      .setPosition(grammarMaxX, fieldY)
      .setSize(smallFieldWidth, rowHeight)
-     .setText(str(maxGrammarLength))
+     .setText(str(grammarGenerator.getMaxTotalLength()))
      .setLabel("GRAMMAR MAX")
      .setAutoClear(false)
      .setColorCaptionLabel(color(255));
@@ -182,28 +181,34 @@ void setupUI() {
      .setColorCaptionLabel(rapidGrammar ? offColor : onColor);
   rapidGrammarToggle.getCaptionLabel().align(ControlP5.CENTER, ControlP5.CENTER);
 
-  int rightX = width - (buttonWidth * 4 + spacing * 5);
+  int rightX = width - (buttonWidth * 5 + spacing * 6);
   
   cp5.addButton("resetAll")
      .setPosition(rightX + spacing, fieldY)
      .setSize(buttonWidth, rowHeight)
      .setLabel("RESET ALL")
      .setColorCaptionLabel(color(255));
-  
+
+  cp5.addButton("toggleLines")
+     .setPosition(rightX + spacing + (buttonWidth + spacing), fieldY)
+     .setSize(buttonWidth, rowHeight)
+     .setLabel(renderLines ? "LINES: ON" : "LINES: OFF")
+     .setColorCaptionLabel(color(255));
+
   cp5.addButton("shuffleLines")
-     .setPosition(rightX + spacing + buttonWidth + spacing, fieldY)
+     .setPosition(rightX + spacing + (buttonWidth + spacing) * 2, fieldY)
      .setSize(buttonWidth, rowHeight)
      .setLabel("SHUFFLE LINES")
      .setColorCaptionLabel(color(255));
-  
+
   cp5.addButton("shufflePatch")
-     .setPosition(rightX + spacing + (buttonWidth + spacing) * 2, fieldY)
+     .setPosition(rightX + spacing + (buttonWidth + spacing) * 3, fieldY)
      .setSize(buttonWidth, rowHeight)
      .setLabel("SHUFFLE PATCH")
      .setColorCaptionLabel(color(255));
-  
+
   cp5.addButton("shuffleColour")
-     .setPosition(rightX + spacing + (buttonWidth + spacing) * 3, fieldY)
+     .setPosition(rightX + spacing + (buttonWidth + spacing) * 4, fieldY)
      .setSize(buttonWidth, rowHeight)
      .setLabel("SHUFFLE COLOUR")
      .setColorCaptionLabel(color(255));
