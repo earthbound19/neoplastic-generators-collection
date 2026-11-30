@@ -1,14 +1,19 @@
-wanted fixes and new features:
+* = done
+/ = in process
+- = to do
 
+TO DO / DONE:
+
+WANTED BUG FIXES:
 * I find that SVGs show miniscule gaps between tiles with line rendering off. Let's see if using exact grid boundaries (float instead of rounding) _for SVGs only_ fixes that. Leave the raster boundary calculation alone; it's perfect.
 * a click of API COLORS, if it retrieves a palette with more colors than API MIN #COLORS, with API MAX #COLORS set to more than min (OR if it's set to 0), only displays as many colors from the palette as API MIN #COLORS on first retrieve (in my case, 3 colors, and probably the first three colors in the palette). A press of "SHUFFLE COLOR" can randomly show more. I imagine that calling the shuffle color function the moment a new palette is retrieved via the API could solve that? Or something else? It's odd.
 * a "TOGGLE LINES" button to the left of "SHUFFLE LINES," bumping the "RESET ALL" button to the left to fit give the new button a place. A press of "TOGGLE LINES" switches lines to visible or invisible.
 * set the grammar maximum to 99, which I have tried to do here, but on press of "SHUFFLE GRAMMAR" it still clearly only gives 22 lines even if displaying a grammar of 99! What?
  * fix to allow actual use of max grammar along the way
  * refactor to one max grammer source of truth along the way
-* on press of ENTER in the "GRAMMAR MAX" field, the function to shuffle the grammar should be called AND shuffle lines should be called to obtain lines matching the new grammar constraint
-- a "GRAMMAR MIN" button to the left of "GRAMMAR MAX", bumping "GRAMMAR MAX" and the buttons with it to the right. This field will set a minimum value so that for example if I set a min grammar of 40 and a max grammar of 50, it will always generate a grammer of 40-50 characters. Or if I set min to 99 and max to 99, it will always generate a grammar of 99 characters. When a new value is entered in the field, clamp it to an absolute minimum of 1 and an absolute maximum of the value in "GRAMMAR MAX." On entry of a value in this field also call the random grammar and shuffle lines functions.
-- right now the palette name display in the GUI can overlap a new shorter palette name display with an old one; fix this by clearing the display of the pallete name in the GUI before populating the new pallete. If it's already clearing, clear it to heck and back.
+* reapply line weights to what they should have been. They were hard-coded "wrong" for a long time.
+/ on press of ENTER in the "GRAMMAR MAX" field, the function to shuffle the grammar should be called AND shuffle lines should be called to obtain lines matching the new grammar constraint. THIS WAS partly fixed but not in case of entering a new max grammar?? Or I don't see it respecting it now??
+- force dark mode if it's adapting mode? Why is the UI white, not black?
 - An LLM observation and exchange / recommendation:
 	A technical caveat: fetchColorsFromAPI() currently performs Processing UI and palette operations from its background thread. That's an existing thread-safety concern worth addressing separately, but I wouldn't mix that refactoring into this narrowly scoped defect fix.
 
@@ -43,3 +48,29 @@ wanted fixes and new features:
 	I wouldn't leave the current cross-thread UI and drawing modifications in place just because they've worked so far. They're a potential intermittent defect, which is particularly unpleasant in a generative-art application where you might run thousands of generations. [Edit, by me: OR CRASHING IN A MUSEUM DISPLAY. This will mitigate risk of that.)
 
 	The fix doesn't require changing the API request mechanism or making it synchronous.
+
+
+- WANTED NEW FEATURES:
+- percent to patch could ALSO be guided by analysis of the same era set I used for canvase size, palette, line count, and element scaling
+- relocate canvas + UI to center of monitor always (on a current adjust the title bar is off the top of the screen)
+- a "GRAMMAR MIN" button to the left of "GRAMMAR MAX", bumping "GRAMMAR MAX" and the buttons with it to the right. This field will set a minimum value so that for example if I set a min grammar of 40 and a max grammar of 50, it will always generate a grammer of 40-50 characters. Or if I set min to 99 and max to 99, it will always generate a grammar of 99 characters. When a new value is entered in the field, clamp it so it is never below 1 nor higher than the hard-coded absolute max. On entry of a value in this field also call the random grammar and shuffle lines functions. DEFAULT MIN 4; DEFAULT MAX 14.
+- right now the palette name display in the GUI can overlap a new shorter palette name display with an old one; fix this by clearing the display of the pallete name in the GUI before populating the new pallete. If it's already clearing, clear it to heck and back.
+- on canvas resize above or below a reference set, scale the number of lines the same way we scale elements to a percent; to base reference average line count 9. Purpose: adding more lines keeping with approximate "scale" as rendered to perception by number of lines in an area for a smaller canvas; perceptual same-aesthetic canvas extension with added elements.
+- museum mode: only display artwork area, fullscreen, no UI controls, with RAPID API (new palettes) etc. active
+  for every new render, then doing the render when ready.
+- in museum mode, every 7th iteration use default Mondrian palette as throwback?
+- retrieve random pallete via API by fuzzy match (would need API update)
+- CLI mode accepting a JSON config and dynamically patching settings
+  - to start any mode thereby also?
+  - to override globals like dimensions
+  - to override palette, specifying the config as "source" in written metadata:
+   - retrieve via API
+   - OR retrieve random palette from local repository - perhaps only by name (no local database of palettes by color count)
+- rare line behind other lines which is a color from the palette and not black; re: https://www.wikiart.org/en/piet-mondrian/composition-with-red-yellow-and-blue-1942
+ - how? simply delete or never render the black lines around them? I think they may be fills, not lines. also at: https://www.wikiart.org/en/piet-mondrian/composition-no-10-1942
+- rare extra thick lines (black or colored) -- this can be seen in various compositions such as Composition II (1930).
+- option to set canvas color to lightest color detected in palette (naively or perceptually)?
+- option to set canvas color to darkest color detected in palette (naively or perceptually)?
+- option to set canvas color to middling color detected in palette (naively or perceptually)?
+- re-examine palette? The red and blue in my collected image of Composition II (1930) are a bit lighter and more vivid. But then darker in other images. There is no way to know the lighting and photography white balance for any of the source images.
+

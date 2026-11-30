@@ -70,7 +70,8 @@ void setupUI() {
   grammarMaxField = cp5.addTextfield("grammarMaxField")
      .setPosition(grammarMaxX, fieldY)
      .setSize(smallFieldWidth, rowHeight)
-     .setText(str(grammarGenerator.getMaxTotalLength()))
+   //   .setText(str(grammarGenerator.getMaxTotalLength()))
+     .setText(str(9))
      .setLabel("GRAMMAR MAX")
      .setAutoClear(false)
      .setColorCaptionLabel(color(255));

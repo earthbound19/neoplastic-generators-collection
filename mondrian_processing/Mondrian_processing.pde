@@ -58,23 +58,7 @@
 //
 //
 // CODE
-// TO DO
-// - fix metadata in svg and txt to cite actual palette when API retrieves a palette (neither does)
-// - museum mode: only display artwork area, fullscreen, no UI controls, with RAPID API (new palettes) etc. active
-//   for every new render, then doing the render when ready.
-// - in museum mode, every 7th iteration use default Mondrian palette as throwback?
-// - retrieve random pallete via API by fuzzy match (would need API update)
-// - CLI mode accepting a JSON config and dynamically patching settings
-//   - to start any mode thereby also?
-//   - to override globals like dimensions
-//   - to override palette, specifying the config as "source" in written metadata:
-//    - retrieve via API
-//    - OR retrieve random palette from local repository - perhaps only by name (no local database of palettes by color count)
-// - rare line behind other lines which is a color from the palette and not black?? re: https://www.wikiart.org/en/piet-mondrian/composition-with-red-yellow-and-blue-1942
-//  - how? simply delete or never render the black lines around them? I think they may be fills, not lines. also at: https://www.wikiart.org/en/piet-mondrian/composition-no-10-1942
-
-
-String scriptVersion = "2.34.35";
+String scriptVersion = "2.35.19";
 String scriptName = "Mondrian_Processing";
 String paletteSource = "custom_mondrian";
 String lastAPIPaletteName = "";
@@ -90,35 +74,46 @@ import java.util.Calendar;
 boolean exportPNG = true;
 boolean exportSVG = true;
 
-// if the adaptElementsToCanvasScale is true, no matter what size you make the canvas, the Mondrian-esque
-// lines (and resulting related area fills) will scale up or down so that the proportions or
-// wight of lines are typical of his paintings at any scale; for a larger or smaller canvas
-// it will effectively be a blown up or miniaturized Mondrian painting. If the following is false,
-// lines will remain at "life size" no matter how large or small the canvas, and for example
-// with a much larger canvas it will be filled with more work detail if the lines grammar allows.
-// Whereas a smaller canvas will be more filled with "real" scale lines. You can think of
-// adaptElementsToCanvasScale = true as meaning "Extend canvas mode;" a larger canvas will keep "real life"
-// line weights but distribute lines over a wider area, and make more of them if you enter
-// a more complex line grammar. Hard-coded default true:
+// IF adaptElementsToCanvasScale is true, any painting of any size is effectively a blown up or
+// miniaturized painting with Mondrian real-world typical element scales adjusted up or down. No
+// matter what size you make the canvas, the Mondrian-esque lines and area fills will scale
+// up or down so that the proportions or weight of lines typical of his paintings are scaled. In short
+// think of it as taking a Mondrian painting and rezising it with all proportions intact.
+// IF adaptElementsToCanvasScale is set to false, you can think of it as "real life scale art elements
+// in cut or extend canvas mode." It is like taking the real-world scale of any Mondrian neoplastic
+// painting and cutting and pasting portions of it to fit into smaller scale OR fitting the same
+// real-life scale OR extending the painting with more real-life scale elements. Lines and fills will
+// remain at "life size" no matter how large or small the canvas. For example with a much larger canvas,
+// it the elements will be similar to real-life scale Mondrian used, but the elements will be extended
+// over the larger canvas to add more elements overall across the surface, if the lines grammar allows.
+// Whereas a smaller canvas will maintain "real world" scale lines but overall possibly less detail
+// (again, the cut and paste real world scale metaphor).
+// Hard-coded default: true:
 boolean adaptElementsToCanvasScale = true;
 // furtherScaleFactor is an additional percent calculation after the hard-coded scale calculation
 // to make the line weight heaver or lighter after that. To make lines heavier, set furtherScaleFactor
 // higher than 1, e.g. 1.2 will makes lines 120% of default scale; it is a percent as decimal
 // multiplier. Or set it to a decimal lower than 1 to make a lighter than default line weight.
-// The hard-coded default 1.
 // NOTE: in either and all cases, an absolute minimum line weight is enforced that overrides anything
-// deemed too light; see the ABSOLUTE_MIN_WEIGHT variable declaration:
+// deemed too light; see the ABSOLUTE_MIN_WEIGHT variable declaration.
+// The canonical hard-coded default for furtherScaleFactor is 1:
 float furtherScaleFactor = 1;
 
 // Layout settings
-// An assumed real life "average" art width and height from surveying many Mondrian works is; 66.95cm x 62.97cm;
-// or 26.36in x	24.79x, which @ 72dpi is 1898px x	1785px; aspect w/h = 1.06 -- pretty much, he
-// liked squares, but there was variation -- AND from another survey (different image set) I got
-// average 839 x 886 px; this hard-coded may proportionally scale down from that (aspect w/h = 0.9469) :
-int artWidth = 1444;
-int artHeight = 760;
+// An assumed real life "average" art width and height from surveying many Mondrian works of an assumed
+// similar era style (few colors, mostly squarish paintings of not so many lines) i0:
+// 67.19cm x 62.92cm; or 15.43in x	14.45in, which @ 72dpi is 1112px x 1040px;
+// aspect w/h = 1.069 -- pretty much, he liked very nearly square canvases, a smidge tall, but
+// there was variation.
+// Note that a historical prior average exists; it was found that of collected examples some were
+// not measured in the average. The new average is smaller and much nearer square.
+// Since the new average fits comfortably on virtually all modern monitors, let's use that:
+// Hard-coded "average" Mondrian painting size:
+// 1112 x 1040
+int artWidth = 1112;
+int artHeight = 1040;
 int uiPanelHeight = 120;  // Height reserved for UI controls below artwork
-int gridSizeReference = 28;  // Reference grid size for the shorter dimension; orig. 32 and hard-coded may differ
+int gridSizeReference = 32;  // Reference grid size for the shorter dimension; orig. 32 and hard-coded may differ
 
 // - line weight notes:
 //  - piet-mondriaan-1930-mondrian-composition-ii-in-red-blue-and-yellow.jpg resized to real life dimension (72dpi @ cm size match) ; ref width 2438; line match at weight 68
@@ -129,8 +124,8 @@ int gridSizeReference = 28;  // Reference grid size for the shorter dimension; o
 //  - minimum line weight matching Mondrian neoplastic paintings real-world size is: 22px
 //  - maximum line weight matching Mondrian neoplastic paintings real-world size is: 68px
 final float REFERENCE_WIDTH = 2438;
-final float REFERENCE_MIN_WEIGHT = 2;
-final float REFERENCE_MAX_WEIGHT = 5;
+final float REFERENCE_MIN_WEIGHT = 22;
+final float REFERENCE_MAX_WEIGHT = 68;
 
 float currentLineWeight;  // Will be set randomly on each run
 float minLineDistance;    // Minimum distance between lines
@@ -141,13 +136,28 @@ int canvasHeight;
 int gridSizeX;           // Number of horizontal divisions
 int gridSizeY;           // Number of vertical divisions
 
-// previous 99-character option:
+
+// Number of lines reference from the same assumed era-representative set:
+// Minimum lines: 4
+// Maximum lines: 14 plus some colored lines; 14.6?; 15?
+// Average number of lines: 9.19? (9)
+// From that; grammar:
+// previous 99-character option and another previous option:
 // String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAADDBCCCCCDADBBDBDBCDDABBABBAABCDABCABDBDADBABC";
-String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAA";
+// String grammar = "ABBAABACDBDAABAADDACCDDDDCAABBAAACBDCCCBAADDCABDBDACAA";
+// A new randomly generated option for 9 lines; here are some options; one of these is picked:
+// DBDDCACAB, BAADDBADC, CAABCBDDB, DDADBCBAB, CDACBCDBA, DBACBAACA, _> BABDDCCAD <_,
+// DABDCBBAD, DBCABBDCB, DCDBABDBD, BCBADBBBD, BADCABDAD, DCDACDCBA
+String grammar = "BABDDCCAD";
 // The maximum possible total number of letters in a randomly generated grammar is
 // established in GRAMMAR_LENGTH_HARD_LIMIT in the class in GrammarGenerator.pde.
 // The grammar length is configurable at runtime through the GRAMMAR MAX UI field.
-float percentToPatch = 0.67;
+// At the moment for percent to patch, I'm teleporting a percent maybe nearer what
+// was used in an era of still less lines but more colors in Mondrian's work. From
+// the era I chose lines form the patch fill percent could easily be less than half
+// or even a third of patches on average.
+// Options for higher fill era could be 0.67; for lower fill era 0.33:
+float percentToPatch = 0.33;
 
 // RAPID GEN mode - frame-based state machine (no background thread)
 boolean rapidGenMode = false;
@@ -182,15 +192,18 @@ boolean renderLines = true;  // Set to false to hide lines. Can be toggled via U
 GrammarGenerator grammarGenerator;
 
 // CUSTOM MONDRIAN PALETTE (inspired by color analysis of original works)
-// NOTE: #f6f6f6 (white) is EXCLUDED from this palette - it's reserved for canvas background only!
+// NOTES:
+// - #f6f6f6 (white) is EXCLUDED from this palette - it's reserved for canvas background only!
+// - The full possible set is taken from careful hand-anlysis of an era of Mondrian's work where
+//   he used more colors. For another era, use only red, yellow and blue.
 color[] customMondrianPalette = {
   #bd002d,  // Old Glory more vibrant red, and
-//  #f89027,  // Warm Mondrian orange,
-//  #ffcf30,  // Golden yellow,
+ // #f89027,  // Warm Mondrian orange,
+  #ffcf30,  // Golden yellow,
   #3125b4,  // Old Glory more vibrant blue,
-//  #5168a3,  // Muted slate blue,
-//  #b1b1b1,  // Cool gray, and
-//  #050506   // Mondrian black
+ // #5168a3,  // Muted slate blue,
+ // #b1b1b1,  // Cool gray, and
+ // #050506   // Mondrian black
 };
 
 // Canvas white color (never used for patches)
