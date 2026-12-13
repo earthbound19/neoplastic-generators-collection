@@ -13,6 +13,22 @@ WANTED BUG FIXES:
  * refactor to one max grammer source of truth along the way
 * reapply line weights to what they should have been. They were hard-coded "wrong" for a long time.
 / on press of ENTER in the "GRAMMAR MAX" field, the function to shuffle the grammar should be called AND shuffle lines should be called to obtain lines matching the new grammar constraint. THIS WAS partly fixed but not in case of entering a new max grammar?? Or I don't see it respecting it now??
+* FIX COLORS?! I CHANGED THEM TO NON-MONDRIAN AND FORGOT MAYBE? Yes, by substituting old glory red and blue. Revert to Mondrian red and blue re: Mondrian_ROYW-BLA-BLU-DRAB-GRAY.hexplt; WHICH IS CORRECT (??) :
+	#f22a27,   // Mondrian Red v2
+	// #bd002d,  // ALTERNATE Old Glory more vibrant red
+	#f89027,   // Mondrian Orange v2
+	#ffcf30,   // Mondrian Yellow
+	#050506,   // Mondrian Black
+	// #392928, ALTERNATE of black for dark lines that I picked which looks great with RYB, very dark russet seeming purplish
+	// #27151e another alternate of black
+	#0f0c9b,   // Mondrian Blue v2
+	// #3125b4,  // ALTERNATE Old Glory more vibrant blue
+	#5168a3,   // Mondrian Drab Blue
+	#b1b1b1,   // Mondrian Gray
+* side quest for SVGrandomColorReplace: before the replaceThisHexColor loop, make an empty array. In the numColorsToReplaceInFile loop, if that array is empty, fill it with all colors from the source palette $2 for replacements. Randomly pick from that temporary array, one color per fill. The functional purpose is to never repeat a recently used color during random fill.
+  * with this excluded metadata.
+  - do the same for BWsvgColorSwaps.sh and SVGsRandomColorReplace.sh
+- when lines invisible still export them as invisible / hidden in SVG
 - force dark mode if it's adapting mode? Why is the UI white, not black?
 - An LLM observation and exchange / recommendation:
 	A technical caveat: fetchColorsFromAPI() currently performs Processing UI and palette operations from its background thread. That's an existing thread-safety concern worth addressing separately, but I wouldn't mix that refactoring into this narrowly scoped defect fix.
