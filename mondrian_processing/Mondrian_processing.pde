@@ -58,7 +58,7 @@
 //
 //
 // CODE
-String scriptVersion = "2.35.19";
+String scriptVersion = "2.36.2";
 String scriptName = "Mondrian_Processing";
 String paletteSource = "custom_mondrian";
 String lastAPIPaletteName = "";
@@ -197,20 +197,24 @@ GrammarGenerator grammarGenerator;
 // - The full possible set is taken from careful hand-anlysis of an era of Mondrian's work where
 //   he used more colors. For another era, use only red, yellow and blue.
 color[] customMondrianPalette = {
-  #bd002d,  // Old Glory more vibrant red, and
- // #f89027,  // Warm Mondrian orange,
-  #ffcf30,  // Golden yellow,
-  #3125b4,  // Old Glory more vibrant blue,
- // #5168a3,  // Muted slate blue,
- // #b1b1b1,  // Cool gray, and
- // #050506   // Mondrian black
+	#f22a27,   // Mondrian Red v2
+  // #bd002d,  // ALTERNATE Old Glory more vibrant red
+	#f89027,   // Mondrian Orange v2
+	#ffcf30,   // Mondrian Yellow
+	#050506,   // Mondrian Black
+  // #392928, ALTERNATE of black for dark lines that I picked which looks great with RYB, very dark russet seeming purplish
+  // #27151e another alternate of black
+	#0f0c9b,   // Mondrian Blue v2
+  // #3125b4,  // ALTERNATE Old Glory more vibrant blue
+	#5168a3,   // Mondrian Drab Blue
+	#b1b1b1,   // Mondrian Gray
 };
 
 // Canvas white color (never used for patches)
 final color CANVAS_WHITE = #f6f6f6;
 
 // Line color (almost-black, warm)
-final color LINE_COLOR = #27151e;
+final color LINE_COLOR = #050506;
 
 // Color palette system
 color[] fullPalette;
